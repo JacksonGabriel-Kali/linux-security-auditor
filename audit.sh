@@ -19,7 +19,16 @@ cat /etc/os-release
 echo ""
 echo "[2] Checking Privileged Accounts"
 
-awk -F: '$3 == 0 {print $1}' /etc/passwd
+privileged_accounts=$(awk -F: '$3 == 0 && $1 != "root" {print $1}' /etc/passwd)
+
+if [ -z "$privileged_accounts" ]; then
+    echo "[PASS] No unexpected UID-0 accounts found."
+else
+    echo "[FAIL] Unexpected UID-0 accounts detected."
+    echo "$privileged_accounts"
+    echo "Severity: HIGH"
+    echo "Recommendation: Investigate unauthorized root privileges."
+fi
 
 echo ""
 echo "[3] Checking Accounts with Empty Password Fields"
