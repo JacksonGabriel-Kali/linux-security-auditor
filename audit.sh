@@ -11,9 +11,38 @@ REPORT="reports/audit_report_$(date +%Y%m%d_%H%M%S).csv"
 
 echo "Timestamp,Security Check,Status,Severity,Recommendation" > "$REPORT"
 
-# Function to record security findings
+# Initialize audit counters
+PASS_COUNT=0
+FAIL_COUNT=0
+WARN_COUNT=0
+INFO_COUNT=0
+SKIP_COUNT=0
+
+HIGH_COUNT=0
+MEDIUM_COUNT=0
+LOW_COUNT=0
+# Record and count security findings
 log_result() {
+
     echo "$(date '+%Y-%m-%d %H:%M:%S'),$1,$2,$3,$4" >> "$REPORT"
+
+    # Count audit results
+    case "$2" in
+        PASS) ((PASS_COUNT+=1)) ;;
+        FAIL) ((FAIL_COUNT+=1)) ;;
+        WARN) ((WARN_COUNT+=1)) ;;
+        INFO) ((INFO_COUNT+=1)) ;;
+        SKIP) ((SKIP_COUNT+=1)) ;;
+    esac
+
+    # Count severity levels
+    case "$3" in
+        HIGH) ((HIGH_COUNT+=1)) ;;
+        MEDIUM) ((MEDIUM_COUNT+=1)) ;;
+        LOW) ((LOW_COUNT+=1)) ;;
+    esac
+
+    return 0
 }
 echo "======================================"
 echo "       LINUX SECURITY AUDITOR"
@@ -177,3 +206,51 @@ echo "       SECURITY AUDIT COMPLETE"
 echo "======================================"
 echo ""
 echo "Security report saved to: $REPORT"
+# Calculate audit statistics
+TOTAL_CHECKS=$((PASS_COUNT + FAIL_COUNT + WARN_COUNT + INFO_COUNT + SKIP_COUNT))
+
+ASSESSED_CHECKS=$((PASS_COUNT + FAIL_COUNT + WARN_COUNT))
+
+# Calculate baseline security score
+if [ "$ASSESSED_CHECKS" -gt 0 ]; then
+    SECURITY_SCORE=$((PASS_COUNT * 100 / ASSESSED_CHECKS))
+else
+    SECURITY_SCORE="N/A"
+fi
+
+# Determine overall findings rating
+if [ "$HIGH_COUNT" -gt 0 ]; then
+    RISK_LEVEL="HIGH"
+elif [ "$MEDIUM_COUNT" -gt 0 ]; then
+    RISK_LEVEL="MEDIUM"
+elif [ "$FAIL_COUNT" -gt 0 ] || [ "$WARN_COUNT" -gt 0 ] || [ "$SKIP_COUNT" -gt 0 ]; then
+    RISK_LEVEL="REVIEW REQUIRED"
+elif [ "$ASSESSED_CHECKS" -eq 0 ]; then
+    RISK_LEVEL="UNKNOWN"
+else
+    RISK_LEVEL="LOW"
+fi
+
+# Display executive summary
+echo ""
+echo "======================================"
+echo "       EXECUTIVE AUDIT SUMMARY"
+echo "======================================"
+
+echo "Total Results: $TOTAL_CHECKS"
+echo "Passed: $PASS_COUNT"
+echo "Failed: $FAIL_COUNT"
+echo "Warnings: $WARN_COUNT"
+echo "Informational: $INFO_COUNT"
+echo "Skipped: $SKIP_COUNT"
+
+echo ""
+echo "High Severity Findings: $HIGH_COUNT"
+echo "Medium Severity Findings: $MEDIUM_COUNT"
+echo "Low Severity Findings: $LOW_COUNT"
+
+echo ""
+echo "Baseline Security Score: $SECURITY_SCORE"
+echo "Overall Findings Rating: $RISK_LEVEL"
+
+echo "======================================"
