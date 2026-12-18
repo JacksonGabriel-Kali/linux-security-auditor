@@ -93,17 +93,84 @@ done
 echo ""
 echo "[5] Checking Listening Network Ports"
 
-ss -tuln
+if network_output=$(ss -tulnH); then
+    echo "$network_output"
+
+    port_count=$(printf '%s\n' "$network_output" | awk 'NF {n++} END {print n+0}')
+
+    echo "[INFO] $port_count listening sockets detected."
+
+    log_result "Network Exposure" "INFO" "NONE" "Review listening services"
+else
+    echo "[WARN] Unable to inspect network ports."
+
+    log_result "Network Exposure" "WARN" "UNKNOWN" "Inspect network services manually"
+fi
 
 echo ""
 echo "[6] Checking Failed Login Attempts"
 
-if command -v lastb >/dev/null 2>&1; then
-    lastb -n 10
+if command -v lastb >/dev/null 2>&1 &&
+   login_history=$(lastb -n 10 2>/dev/null); then
+
+    echo "$login_history"
+    log_result "Failed Login History" "INFO" "NONE" "Review authentication activity"
+
 else
-    echo "Failed login history unavailable."
+    echo "[WARN] Failed login history unavailable."
+    log_result "Failed Login History" "WARN" "UNKNOWN" "Review available authentication logs"
 fi
 
+echo ""
+echo "[7] Checking SSH Security Configuration"
+
+if command -v sshd >/dev/null 2>&1; then
+
+    if ssh_config=$(sshd -T 2>/dev/null); then
+
+        root_login=$(echo "$ssh_config" | awk '$1 == "permitrootlogin" {print $2}')
+        password_auth=$(echo "$ssh_config" | awk '$1 == "passwordauthentication" {print $2}')
+        empty_auth=$(echo "$ssh_config" | awk '$1 == "permitemptypasswords" {print $2}')
+
+        # Check root login
+        if [ "$root_login" = "no" ]; then
+            echo "[PASS] SSH root login disabled."
+            log_result "SSH Root Login" "PASS" "NONE" "No action required"
+        else
+            echo "[WARN] SSH root login setting: $root_login"
+            log_result "SSH Root Login" "WARN" "HIGH" "Review direct root login policy"
+        fi
+
+        # Check password authentication
+        if [ "$password_auth" = "no" ]; then
+            echo "[PASS] SSH password authentication disabled."
+            log_result "SSH Password Authentication" "PASS" "NONE" "No action required"
+        else
+            echo "[WARN] Review SSH password authentication."
+            log_result "SSH Password Authentication" "WARN" "MEDIUM" "Consider key-based authentication"
+        fi
+
+        # Check empty passwords
+        if [ "$empty_auth" = "no" ]; then
+            echo "[PASS] SSH empty passwords disabled."
+            log_result "SSH Empty Passwords" "PASS" "NONE" "No action required"
+        elif [ "$empty_auth" = "yes" ]; then
+            echo "[FAIL] SSH empty passwords permitted."
+            log_result "SSH Empty Passwords" "FAIL" "HIGH" "Disable empty password authentication"
+        else
+            echo "[WARN] Unable to determine empty password policy."
+            log_result "SSH Empty Passwords" "WARN" "UNKNOWN" "Inspect SSH configuration"
+        fi
+
+    else
+        echo "[WARN] Unable to inspect effective SSH configuration."
+        log_result "SSH Configuration" "WARN" "UNKNOWN" "Inspect SSH configuration manually"
+    fi
+
+else
+    echo "[INFO] SSH server executable not found."
+    log_result "SSH Server" "SKIP" "NONE" "SSH server not detected"
+fi
 echo ""
 echo "======================================"
 echo "       SECURITY AUDIT COMPLETE"
