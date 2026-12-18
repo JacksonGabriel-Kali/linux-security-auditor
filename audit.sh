@@ -9,7 +9,7 @@ mkdir -p reports
 
 REPORT="reports/audit_report_$(date +%Y%m%d_%H%M%S).csv"
 
-echo "Timestamp,Security Check,Status,Severity,Recommendation" > "$REPORT"
+echo "Timestamp,Security Check,Status,Severity,Recommendation,NIST Control" > "$REPORT"
 
 # Initialize audit counters
 PASS_COUNT=0
@@ -21,10 +21,69 @@ SKIP_COUNT=0
 HIGH_COUNT=0
 MEDIUM_COUNT=0
 LOW_COUNT=0
+# Map security checks to NIST SP 800-53 Rev. 5
+get_nist_control() {
+
+    case "$1" in
+
+        "Privileged Accounts")
+            echo "AC-2; AC-6"
+            ;;
+
+        "Password Security")
+            echo "IA-5"
+            ;;
+
+        "/etc/passwd Permissions")
+            echo "AC-3; CM-6"
+            ;;
+
+        "/etc/shadow Permissions")
+            echo "AC-3; IA-5"
+            ;;
+
+        "/etc/group Permissions")
+            echo "AC-3; CM-6"
+            ;;
+
+        "Network Exposure")
+            echo "CM-7"
+            ;;
+
+        "Failed Login History")
+            echo "AU-6"
+            ;;
+
+        "SSH Root Login")
+            echo "AC-6; AC-17"
+            ;;
+
+        "SSH Password Authentication")
+            echo "IA-5; AC-17"
+            ;;
+
+        "SSH Empty Passwords")
+            echo "IA-5"
+            ;;
+
+        "SSH Configuration"|"SSH Server")
+            echo "CM-6; CM-7"
+            ;;
+
+        *)
+            echo "UNMAPPED"
+            ;;
+
+    esac
+}
+
 # Record and count security findings
 log_result() {
 
-    echo "$(date '+%Y-%m-%d %H:%M:%S'),$1,$2,$3,$4" >> "$REPORT"
+    local nist_control
+    nist_control=$(get_nist_control "$1")
+
+    echo "$(date '+%Y-%m-%d %H:%M:%S'),$1,$2,$3,$4,$nist_control" >> "$REPORT"
 
     # Count audit results
     case "$2" in
