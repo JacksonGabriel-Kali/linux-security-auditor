@@ -46,7 +46,7 @@ and overall findings assessment.
 Demonstrates detection of unauthorized UID-0 accounts
 and empty password fields using synthetic test data.
 
-![Vulnerability Test](screenshots/vulnerability-test.png)
+![Vulnerability Test](screenshots/Vulnerability-test.png)
 ## Technologies Used
 
 - Bash
