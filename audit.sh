@@ -4,6 +4,10 @@
 # Author: Jackson Gabriel
 # Purpose: Identify potential Linux security risks
 # Create security report
+# Configurable account files for safe testing
+PASSWD_FILE="${AUDIT_PASSWD_FILE:-/etc/passwd}"
+SHADOW_FILE="${AUDIT_SHADOW_FILE:-/etc/shadow}"
+
 umask 077
 mkdir -p reports
 
@@ -119,7 +123,7 @@ echo ""
 echo ""
 echo "[2] Checking Privileged Accounts"
 
-if privileged_accounts=$(awk -F: '$3 == 0 && $1 != "root" {print $1}' /etc/passwd); then
+if privileged_accounts=$(awk -F: '$3 == 0 && $1 != "root" {print $1}' "$PASSWD_FILE"); then
     if [ -z "$privileged_accounts" ]; then
         echo "[PASS] No unexpected UID-0 accounts found."
         log_result "Privileged Accounts" "PASS" "NONE" "No action required"
@@ -136,8 +140,7 @@ fi
 echo ""
 echo ""
 echo "[3] Checking Accounts with Empty Password Fields"
-
-if [ -r /etc/shadow ] && empty_passwords=$(awk -F: '$2 == "" {print $1}' /etc/shadow); then
+if [ -r "$SHADOW_FILE" ] && empty_passwords=$(awk -F: '$2 == "" {print $1}' "$SHADOW_FILE"); then
     if [ -z "$empty_passwords" ]; then
         echo "[PASS] No empty password fields detected."
         log_result "Password Security" "PASS" "NONE" "No action required"
